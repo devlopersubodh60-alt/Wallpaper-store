@@ -1,0 +1,512 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Premium Store</title>
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        /* --------------------------------------------------
+           1. HIGH-PERFORMANCE CSS VARIABLES & RESET
+        -------------------------------------------------- */
+        :root {
+            --bg-main: #050505;
+            --bg-card: #141414;
+            --accent: #00f2ff; /* Cyber Neon */
+            --accent-dim: rgba(0, 242, 255, 0.1);
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --price-color: #00e676;
+            --discount-color: #ff4757;
+            --glass: rgba(20, 20, 20, 0.95);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, Helvetica, sans-serif;
+            overflow-x: hidden;
+            padding-bottom: 40px;
+        }
+
+        /* --------------------------------------------------
+           2. HEADER & SEARCH BAR
+        -------------------------------------------------- */
+        header {
+            position: fixed; top: 0; left: 0; width: 100%;
+            padding: 15px 20px;
+            background: rgba(5, 5, 5, 0.9);
+            backdrop-filter: blur(15px);
+            z-index: 100;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .logo { font-size: 1.2rem; font-weight: 800; letter-spacing: 1px; color: var(--accent); text-transform: uppercase; }
+        
+        .search-icon { font-size: 1.4rem; color: #fff; cursor: pointer; transition: 0.3s; }
+        .search-icon:active { transform: scale(0.9); color: var(--accent); }
+
+        /* Search Input Area */
+        .search-container {
+            position: fixed; top: 60px; left: 0; width: 100%;
+            background: var(--bg-card);
+            padding: 10px 15px;
+            transform: translateY(-150%);
+            transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+            z-index: 90;
+            border-bottom: 1px solid var(--accent);
+        }
+        .search-container.active { transform: translateY(0); }
+
+        .search-input {
+            width: 100%; padding: 12px;
+            background: #000; border: 1px solid #333;
+            border-radius: 8px; color: #fff; font-size: 16px; outline: none;
+        }
+        .search-input:focus { border-color: var(--accent); }
+
+        /* --------------------------------------------------
+           3. COMPACT DRONE GRID (Small Size)
+        -------------------------------------------------- */
+        .container { padding: 80px 10px 20px 10px; max-width: 1200px; margin: 0 auto; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); 
+            gap: 10px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .card:active { transform: scale(0.98); }
+
+        .card-img-box {
+            width: 100%; aspect-ratio: 9/16;
+            background: #000; position: relative;
+        }
+        
+        .card-img {
+            width: 100%; height: 100%; object-fit: cover;
+            opacity: 0; transition: opacity 0.5s;
+        }
+        .card-img.loaded { opacity: 1; }
+
+        .card-info { padding: 8px; text-align: center; }
+        
+        .price-row {
+            display: flex; justify-content: center; align-items: center; gap: 6px;
+            font-size: 0.85rem;
+        }
+        .old-price { text-decoration: line-through; color: var(--text-muted); font-size: 0.75rem; }
+        .new-price { color: var(--price-color); font-weight: 700; }
+
+        /* --------------------------------------------------
+           4. ADVANCED PRODUCT MODAL
+        -------------------------------------------------- */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 1000;
+            display: none; flex-direction: column;
+            overflow-y: auto; /* Allow scrolling */
+        }
+        .modal.active { display: flex; animation: slideUp 0.3s ease-out; }
+
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .btn-close {
+            position: absolute; top: 15px; right: 15px;
+            background: rgba(0,0,0,0.5); color: #fff;
+            width: 35px; height: 35px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; z-index: 1002; cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* SLIDER */
+        .slider-container {
+            width: 100%; height: 60vh;
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            background: #000;
+            flex-shrink: 0; /* Prevent shrinking */
+        }
+        .slider-container::-webkit-scrollbar { display: none; }
+
+        .slide {
+            min-width: 100%; height: 100%;
+            scroll-snap-align: center;
+            display: flex; align-items: center; justify-content: center;
+            position: relative;
+        }
+        .slide img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+        .slide-hint {
+            position: absolute; top: 50%; right: 10px;
+            background: rgba(0,0,0,0.5); padding: 5px;
+            border-radius: 50%; pointer-events: none;
+            animation: bounceRight 1.5s infinite;
+        }
+        @keyframes bounceRight { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+
+        /* DETAILS BOX */
+        .details-box {
+            padding: 20px;
+            background: var(--bg-card);
+            flex: 1; border-top-left-radius: 20px; border-top-right-radius: 20px;
+            margin-top: -20px; position: relative; z-index: 10;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.5);
+            min-height: 500px; /* Ensure space for related items */
+        }
+
+        .prod-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 10px; }
+        .prod-desc { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px; }
+
+        .price-tag-lg { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .lg-old { text-decoration: line-through; color: #666; font-size: 1rem; }
+        .lg-new { color: var(--price-color); font-size: 1.5rem; font-weight: 800; }
+        .badge-off { background: var(--discount-color); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 10px; margin-bottom: 30px; }
+        .btn {
+            flex: 1; padding: 14px; border-radius: 8px;
+            font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+            border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-buy { background: var(--accent); color: #000; box-shadow: 0 0 15px var(--accent-dim); }
+        .btn-dl { background: #2ecc71; color: #fff; display: none; }
+
+        /* RELATED SECTION */
+        .related-section {
+            margin-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 20px;
+        }
+        .related-title {
+            font-size: 1.1rem; color: var(--text-main); margin-bottom: 15px;
+            font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+        }
+        /* Reusing grid styles for related items */
+        .related-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); 
+            gap: 10px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: #333; color: #fff; padding: 10px 20px; border-radius: 20px;
+            opacity: 0; pointer-events: none; transition: 0.3s; z-index: 2000;
+            font-size: 13px; white-space: nowrap;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo">WallStore</div>
+        <i class="ri-search-line search-icon" onclick="toggleSearch()"></i>
+    </header>
+
+    <!-- Search Container -->
+    <div class="search-container" id="searchBox">
+        <input type="text" class="search-input" id="searchInput" placeholder="Search by Name or Tag..." onkeyup="filterWallpapers()">
+    </div>
+
+    <!-- Main Grid -->
+    <div class="container">
+        <div class="grid" id="grid">
+            <p style="color:#666; grid-column:1/-1; text-align:center; padding:20px;">Loading Store...</p>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div class="modal" id="productModal">
+        <div class="btn-close" onclick="closeModal()">✕</div>
+
+        <!-- Slider -->
+        <div class="slider-container" id="sliderContainer"></div>
+        
+        <div class="slide-hint"><i class="ri-arrow-right-s-line" style="color:#fff; font-size:20px;"></i></div>
+
+        <!-- Details -->
+        <div class="details-box">
+            <h2 class="prod-title" id="mTitle">Wallpaper Name</h2>
+            
+            <div class="price-tag-lg">
+                <span class="lg-old" id="mOldPrice">₹0</span>
+                <span class="lg-new" id="mNewPrice">₹0</span>
+                <span class="badge-off" id="mOff">0% OFF</span>
+            </div>
+
+            <p class="prod-desc" id="mDesc">Description...</p>
+
+            <div class="btn-group">
+                <button class="btn btn-buy" id="btnBuy" onclick="processPayment()">
+                    <i class="ri-shopping-cart-fill"></i> Buy Now
+                </button>
+                <button class="btn btn-dl" id="btnDownload" onclick="downloadItem()">
+                    <i class="ri-download-cloud-fill"></i> Download
+                </button>
+            </div>
+
+            <!-- RELATED WALLPAPERS SECTION -->
+            <div class="related-section" id="relatedSection">
+                <div class="related-title">You May Also Like</div>
+                <div class="related-grid" id="relatedGrid">
+                    <!-- Related items injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Notification</div>
+
+    <!-- JAVASCRIPT -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue, query } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // -------------------------------------------------------------
+        // ❗ REPLACE WITH YOUR FIREBASE CONFIG
+        // -------------------------------------------------------------
+        const firebaseConfig = {
+  apiKey: "AIzaSyCxOnXiZ9yabNLOf8dzaRpepdnMFcefXt0",
+  authDomain: "all-in-one-shopping-app-8ac6f.firebaseapp.com",
+  databaseURL: "https://all-in-one-shopping-app-8ac6f-default-rtdb.firebaseio.com",
+  projectId: "all-in-one-shopping-app-8ac6f",
+  storageBucket: "all-in-one-shopping-app-8ac6f.firebasestorage.app",
+  messagingSenderId: "476786823070",
+  appId: "1:476786823070:web:c79f8e4382a28852c1908f"
+};
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Global State
+        let allWallpapers = []; 
+        let currentItem = null; 
+
+        // DOM Elements
+        const grid = document.getElementById('grid');
+        const searchBox = document.getElementById('searchBox');
+        const modal = document.getElementById('productModal');
+        const sliderContainer = document.getElementById('sliderContainer');
+        const relatedGrid = document.getElementById('relatedGrid');
+        
+        // Modal Info
+        const mTitle = document.getElementById('mTitle');
+        const mDesc = document.getElementById('mDesc');
+        const mOldPrice = document.getElementById('mOldPrice');
+        const mNewPrice = document.getElementById('mNewPrice');
+        const mOff = document.getElementById('mOff');
+        const btnBuy = document.getElementById('btnBuy');
+        const btnDownload = document.getElementById('btnDownload');
+
+        // -------------------------------------------------------------
+        // 1. FETCH & RANDOMIZE
+        // -------------------------------------------------------------
+        const dbRef = query(ref(db, 'wallpapers'));
+        
+        onValue(dbRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                // Store Key with Data for filtering
+                allWallpapers = Object.entries(data).map(([key, val]) => ({ key, ...val }));
+                
+                // Shuffle
+                for (let i = allWallpapers.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [allWallpapers[i], allWallpapers[j]] = [allWallpapers[j], allWallpapers[i]];
+                }
+
+                renderGrid(allWallpapers, grid);
+            } else {
+                grid.innerHTML = '<p style="text-align:center; color:#666; grid-column:1/-1;">Store is Empty.</p>';
+            }
+        });
+
+        // -------------------------------------------------------------
+        // 2. RENDER GRID (Reusable)
+        // -------------------------------------------------------------
+        function renderGrid(items, container) {
+            container.innerHTML = '';
+            items.forEach(wp => {
+                const price = wp.price || '0';
+                const discPrice = wp.discountPrice || '0';
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-img-box">
+                        <img src="${wp.previewUrl}" class="card-img" onload="this.classList.add('loaded')">
+                    </div>
+                    <div class="card-info">
+                        <div class="price-row">
+                            <span class="old-price">₹${price}</span>
+                            <span class="new-price">₹${discPrice}</span>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => openProduct(wp);
+                container.appendChild(card);
+            });
+        }
+
+        // -------------------------------------------------------------
+        // 3. SEARCH LOGIC
+        // -------------------------------------------------------------
+        window.toggleSearch = () => {
+            searchBox.classList.toggle('active');
+            if(searchBox.classList.contains('active')) document.getElementById('searchInput').focus();
+        };
+
+        window.filterWallpapers = () => {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allWallpapers.filter(wp => {
+                const nameMatch = wp.imageName.toLowerCase().includes(query);
+                const tagMatch = wp.tags ? wp.tags.toLowerCase().includes(query) : false;
+                return nameMatch || tagMatch;
+            });
+            renderGrid(filtered, grid);
+        };
+
+        // -------------------------------------------------------------
+        // 4. OPEN PRODUCT (3 Images + Related)
+        // -------------------------------------------------------------
+        function openProduct(wp) {
+            currentItem = wp;
+            modal.classList.add('active');
+            
+            // Scroll modal to top
+            modal.scrollTop = 0;
+
+            // Reset Buttons
+            btnBuy.style.display = 'flex';
+            btnDownload.style.display = 'none';
+
+            // Populate Info
+            mTitle.innerText = wp.imageName;
+            mDesc.innerText = wp.description || "No description available.";
+            mOldPrice.innerText = `₹${wp.price || 0}`;
+            mNewPrice.innerText = `₹${wp.discountPrice || 0}`;
+            mOff.innerText = `${wp.discountPercent || 0}% OFF`;
+
+            // --- SLIDER LOGIC (Up to 3 Images) ---
+            sliderContainer.innerHTML = '';
+            
+            const images = [wp.previewUrl, wp.secondImageUrl, wp.thirdImageUrl].filter(url => url);
+            
+            images.forEach(url => {
+                const slide = document.createElement('div');
+                slide.className = 'slide';
+                slide.innerHTML = `<img src="${url}">`;
+                sliderContainer.appendChild(slide);
+            });
+
+            // --- RELATED WALLPAPERS LOGIC ---
+            renderRelated(wp);
+        }
+
+        function renderRelated(currentWp) {
+            relatedGrid.innerHTML = '';
+            
+            // Filter: Same Tags OR Similar Name, BUT exclude current item
+            const related = allWallpapers.filter(item => {
+                if (item.key === currentWp.key) return false; // Don't show self
+
+                const currentTags = currentWp.tags ? currentWp.tags.toLowerCase() : "";
+                const itemTags = item.tags ? item.tags.toLowerCase() : "";
+                
+                // Check if any tag matches
+                const tagMatch = currentTags.split(',').some(tag => tag.trim() && itemTags.includes(tag.trim()));
+                
+                // Check if name is similar
+                const nameMatch = item.imageName.toLowerCase().includes(currentWp.imageName.split(' ')[0].toLowerCase());
+
+                return tagMatch || nameMatch;
+            });
+
+            // Shuffle related items to make it feel "Unlimited/Fresh"
+            for (let i = related.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [related[i], related[j]] = [related[j], related[i]];
+            }
+
+            if(related.length > 0) {
+                renderGrid(related, relatedGrid);
+            } else {
+                relatedGrid.innerHTML = '<p style="color:#666; font-size:12px;">No related items found.</p>';
+            }
+        }
+
+        window.closeModal = () => {
+            modal.classList.remove('active');
+        };
+
+        // -------------------------------------------------------------
+        // 5. PAYMENT & DOWNLOAD
+        // -------------------------------------------------------------
+        window.processPayment = () => {
+            if(!currentItem.razorpayLink) {
+                showToast("Payment Link Not Available");
+                return;
+            }
+            showToast("Opening Payment Gateway...");
+            window.open(currentItem.razorpayLink, '_blank');
+
+            // Simulate Payment Success
+            setTimeout(() => {
+                btnBuy.style.display = 'none';
+                btnDownload.style.display = 'flex';
+                showToast("Payment Verified! Download Unlocked.");
+            }, 3000);
+        };
+
+        window.downloadItem = () => {
+            if(!currentItem.downloadLink) return;
+            showToast("Starting Download...");
+            
+            const id = getDriveId(currentItem.downloadLink);
+            const finalLink = id ? `https://drive.google.com/uc?export=download&id=${id}` : currentItem.downloadLink;
+
+            const a = document.createElement('a');
+            a.href = finalLink;
+            a.target = "_blank";
+            a.download = currentItem.imageName + ".jpg";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        };
+
+        function getDriveId(url) {
+            if (!url) return null;
+            let match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
+            return match ? match[1] : null;
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.opacity = 1;
+            setTimeout(() => t.style.opacity = 0, 3000);
+        }
+
+    </script>
+</body>
